@@ -33,7 +33,7 @@ describe('tours', () => {
     }
   });
   it('cover the required learning paths (MVP + Phase II)', () => {
-    expect(TOURS.map((t) => t.id)).toEqual(['intro', 'first-edd', 'missing-info', 'signing', 'license', 'close-edd', 'coc', 'zatca-expiry', 'license-expiry', 'authorization', 'delegation', 'iban', 'compliance-docs', 'reactivate-on-hold']);
+    expect(TOURS.map((t) => t.id)).toEqual(['intro', 'first-edd', 'missing-info', 'signing', 'license', 'close-edd', 'coc', 'zatca-expiry', 'license-expiry', 'authorization', 'delegation', 'iban', 'compliance-docs', 'reactivate-on-hold', 'create-case', 'entity-profile', 'manage-entity', 'entity-case-link']);
   });
   it('do not consider action steps done on fresh data', () => {
     useClm.getState().resetAll();
@@ -46,9 +46,10 @@ describe('tours', () => {
 describe('practice scenarios', () => {
   beforeEach(() => useClm.getState().resetAll());
   it('each own a seeded case and start incomplete', () => {
-    expect(SCENARIOS).toHaveLength(16);
+    expect(SCENARIOS).toHaveLength(22);
     for (const s of SCENARIOS) {
-      expect(ids.has(s.caseId)).toBe(true);
+      if (s.caseId) expect(ids.has(s.caseId)).toBe(true);
+      else expect(s.entityIds?.length).toBeTruthy();
       expect(s.tasks.every((t) => t.check(ctxFor('/academy')))).toBe(false);
     }
   });

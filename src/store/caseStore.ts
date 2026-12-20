@@ -21,16 +21,18 @@ import type {
   Delegator,
   BorrowerTask,
   ComplianceRequest,
+  EntityEvent,
+  Stakeholder,
 } from '@/domain/types';
 import { yakeenNameFor } from '@/mock/seedLifecycle';
 import { permissionLabel } from '@/mock/masterData';
 import { STATUS_LABEL } from '@/domain/transitions';
 import { amlOverall } from '@/domain/eddRules';
-import { createSeed, CURRENT_USER_ID } from '@/mock/seed';
+import { buildManualEdd, createSeed, CURRENT_USER_ID } from '@/mock/seed';
 import * as api from '@/mock/integrations';
 import { toast } from './toastStore';
 
-const STORAGE_KEY = 'clm-academy:data:v2';
+const STORAGE_KEY = 'clm-academy:data:v3';
 const DAY_MS = 86_400_000;
 export const WORK_FIRST_MESSAGE = 'Move this case to In Progress before working on it.';
 const PRIORITY_LABEL: Record<Priority, string> = { low: 'Low', medium: 'Medium', high: 'High' };
@@ -65,6 +67,8 @@ interface CaseState {
   resetAll: () => void;
   /** Restore specific cases (and their entities) to the seed state — used by tours and practice. */
   resetCases: (caseIds: string[]) => void;
+  /** Restore entities to the seed and remove cases created for them during training. */
+  resetEntities: (entityIds: string[]) => void;
 
   // Queue / header actions
   changeStatus: (caseId: string, to: Exclude<CaseStatus, 'closed' | 'need_info'>) => void;
@@ -127,7 +131,24 @@ interface CaseState {
   // UC008 request compliance documents (entity-level; caseId only for the activity log)
   requestComplianceDocuments: (entityId: string, docTypes: string[], caseId?: string) => void;
   simulateComplianceUpload: (entityId: string, requestId: string) => void;
+
+  // DF-4962 Create case manually (Due Diligence only)
+  /** Creates a DD case and returns its id, or undefined when the entity already has one. */
+  createCaseManually: (entityId: string) => string | undefined;
+
+  // CLM Phase III Entity Profile actions
+  flagEntity: (entityId: string, type: string, reason: string) => void;
+  resetEntityPassword: (entityId: string) => void;
+  setEntityBlocked: (entityId: string, blocked: boolean) => void;
+  updateEntityUser: (entityId: string, userId: string, patch: Partial<Stakeholder>, action: string) => void;
+  addEntityUser: (entityId: string, data: { type: string; nid: string; dob: string; name: string; phone: string; sendInvitation: boolean; permissions: string[] }) => void;
+  resendInvitation: (entityId: string, invitedId: string) => void;
+  archiveDocument: (entityId: string, docId: string) => void;
+  increaseAccountLimit: (entityId: string) => void;
 }
+
+/** The entity's Due Diligence case (at most one per entity — DF-4962). */
+export const ddCaseFor = (cases: CaseRecord[], entityId: string) => cases.find((c) => c.type === 'edd' && c.entityId === entityId);
 
 export const useClm = create<CaseState>()(
   persist(
@@ -148,6 +169,10 @@ export const useClm = create<CaseState>()(
         updateEntity(entityId, (e) => {
           const t = e.borrowerTasks?.find((x) => x.id === taskId);
           if (t) Object.assign(t, patch);
+        });
+      const event = (entityId: string, title: string, category: EntityEvent['category']) =>
+        updateEntity(entityId, (e) => {
+          e.events = [{ id: uid('ev'), at: nowIso(), title, category }, ...(e.events ?? [])];
         });
       const decide = (d: CaseRecord, outcome: Resolution, reason?: string) => {
         d.decision = { outcome, reason, at: nowIso(), byId: me() };
@@ -190,6 +215,17 @@ export const useClm = create<CaseState>()(
           set((s) => ({
             cases: s.cases.map((c) => (caseIds.includes(c.id) ? (seed.cases.find((x) => x.id === c.id) ?? c) : c)),
             entities: s.entities.map((e) => (entityIds.includes(e.id) ? (seed.entities.find((x) => x.id === e.id) ?? e) : e)),
+          }));
+        },
+
+        resetEntities: (entityIds) => {
+          const seed = createSeed();
+          const seedIds = new Set(seed.cases.map((c) => c.id));
+          set((s) => ({
+            entities: s.entities.map((e) => (entityIds.includes(e.id) ? (seed.entities.find((x) => x.id === e.id) ?? e) : e)),
+            cases: s.cases
+              .filter((c) => !(entityIds.includes(c.entityId) && !seedIds.has(c.id)))
+              .map((c) => (entityIds.includes(c.entityId) ? (seed.cases.find((x) => x.id === c.id) ?? c) : c)),
           }));
         },
 
@@ -475,6 +511,13 @@ export const useClm = create<CaseState>()(
             }
             log(d, { action: res.ok ? 'refreshed owners & executives from Wathq' : 'failed to refresh owners & executives from Wathq' });
           });
+          const after = getCase(caseId)!;
+          updateEntity(after.entityId, (e) => {
+            e.wathqSnapshots = [
+              { id: uid('ws'), at: nowIso(), trigger: `Manual refresh · ${get().users.find((u) => u.id === me())?.name ?? 'Admin'}`, status: res.ok ? 'Success' : 'Failed', owners: res.ok ? (after.edd.owners.data ?? []) : [] },
+              ...(e.wathqSnapshots ?? []),
+            ];
+          });
           toast(res.ok ? 'Information refreshed.' : res.error, res.ok ? 'success' : 'error');
         },
 
@@ -743,6 +786,134 @@ export const useClm = create<CaseState>()(
             if (t && !open) t.status = 'completed';
           });
           toast(`The borrower uploaded ${req.docType}.`);
+        },
+
+        // ---- DF-4962 Create case manually ------------------------------------
+
+        createCaseManually: (entityId) => {
+          const st = get();
+          const entity = st.entities.find((e) => e.id === entityId);
+          if (!entity || ddCaseFor(st.cases, entityId)) return undefined; // one DD case per entity, open or closed
+          const max = Math.max(...st.cases.map((c) => Number(c.id.replace('CS-', '')) || 0));
+          const id = `CS-${max + 1}`;
+          const now = Date.now();
+          const record: CaseRecord = {
+            id,
+            entityId,
+            type: 'edd',
+            status: 'open',
+            priority: 'high',
+            createdAt: new Date(now).toISOString(),
+            createdById: me(),
+            dueAt: new Date(now + 72 * 3_600_000).toISOString(),
+            pausedMs: 0,
+            jobsTriggered: false,
+            edd: buildManualEdd(entity, now),
+            documents: [],
+            comments: [],
+            activity: [{ id: uid('act'), at: nowIso(), actorId: me(), action: 'created the case manually', detail: `Due Diligence · ${entity.nameAr}` }],
+            scenario: { spl: 'success', shortAddress: 'success', zatca: 'success', aml: 'clear', masdr: 'success', wathq: 'success', aoa: 'available', aoaExtraction: 'success' },
+          };
+          set((s) => ({ cases: [record, ...s.cases] }));
+          toast(`Case ${id} created.`);
+          return id;
+        },
+
+        // ---- Entity Profile actions -----------------------------------------------
+
+        flagEntity: (entityId, type, reason) => {
+          updateEntity(entityId, (e) => {
+            e.flags = [{ id: uid('fl'), type, reason, at: nowIso(), byId: me() }, ...(e.flags ?? [])];
+          });
+          event(entityId, `Entity flagged: ${type}`, 'Entity');
+          toast('Entity flagged.');
+        },
+
+        resetEntityPassword: (entityId) => {
+          event(entityId, 'Password reset requested', 'Entity');
+          toast('Password reset link sent to the entity.');
+        },
+
+        setEntityBlocked: (entityId, blocked) => {
+          updateEntity(entityId, (e) => void (e.blocked = blocked));
+          event(entityId, blocked ? 'Company blocked' : 'Company unblocked', 'Entity');
+          toast(blocked ? 'Entity blocked. Its users can no longer sign in.' : 'Entity unblocked.');
+        },
+
+        updateEntityUser: (entityId, userId, patch, action) => {
+          const entry = (prev: Stakeholder) => {
+            const changed = (Object.keys(patch) as (keyof Stakeholder)[]).filter((k) => k !== 'history' && JSON.stringify(prev[k]) !== JSON.stringify(patch[k]));
+            const show = (v: unknown) => (Array.isArray(v) ? `${v.length} items` : v === undefined || v === '' ? '-' : String(v));
+            return { id: uid('uh'), action, previous: changed.map((k) => show(prev[k])).join(', ') || '-', updated: changed.map((k) => show(patch[k])).join(', ') || '-', byId: me(), at: nowIso() };
+          };
+          const dd = ddCaseFor(get().cases, entityId);
+          if (dd?.edd.stakeholders.some((x) => x.id === userId)) {
+            update(dd.id, (d) => {
+              const u = d.edd.stakeholders.find((x) => x.id === userId)!;
+              const h = entry(u);
+              Object.assign(u, patch);
+              u.history = [h, ...(u.history ?? [])];
+              log(d, { action: `updated a user from the Entity Profile — ${action}`, detail: u.nameAr ?? u.nameEn });
+            });
+          } else {
+            updateEntity(entityId, (e) => {
+              const u = e.addedUsers?.find((x) => x.id === userId);
+              if (!u) return;
+              const h = entry(u);
+              Object.assign(u, patch);
+              u.history = [h, ...(u.history ?? [])];
+            });
+          }
+          if (patch.accountStatus === 'Deactivated') event(entityId, 'User deactivated', 'Users');
+          toast(action === 'Edit user information' ? 'User information updated.' : `${action} — done.`);
+        },
+
+        addEntityUser: (entityId, data) => {
+          if (data.sendInvitation) {
+            updateEntity(entityId, (e) => {
+              e.invitedUsers = [{ id: uid('inv'), name: data.name, nid: data.nid, phone: data.phone, dob: data.dob, type: data.type, addedById: me(), invitedAt: nowIso(), status: 'Pending' }, ...(e.invitedUsers ?? [])];
+            });
+            event(entityId, `${data.name} invited`, 'Users');
+            toast('Invitation sent.');
+            return;
+          }
+          const user: Stakeholder = {
+            id: uid('usr'),
+            nameAr: /[\u0600-\u06FF]/.test(data.name) ? data.name : undefined,
+            nameEn: /[\u0600-\u06FF]/.test(data.name) ? undefined : data.name,
+            idNumber: data.nid,
+            dateOfBirth: data.dob,
+            phone: data.phone,
+            nationality: data.nid.startsWith('1') ? 'Saudi' : undefined,
+            yakeenVerified: true,
+            role: data.type === 'Owner' ? 'Owner' : data.type === 'Executive' ? 'Executive' : 'Representative',
+            kind: 'person',
+            accountStatus: 'Unregistered',
+            source: 'Admin',
+            permissions: data.permissions,
+          };
+          updateEntity(entityId, (e) => void (e.addedUsers = [...(e.addedUsers ?? []), user]));
+          event(entityId, `${data.name} added`, 'Users');
+          toast('User added.');
+        },
+
+        resendInvitation: (entityId, invitedId) => {
+          updateEntity(entityId, (e) => {
+            const i = e.invitedUsers?.find((x) => x.id === invitedId);
+            if (i) Object.assign(i, { invitedAt: nowIso(), status: 'Pending' });
+          });
+          toast('Invitation resent.');
+        },
+
+        archiveDocument: (entityId, docId) => {
+          updateEntity(entityId, (e) => void (e.archivedDocIds = [...(e.archivedDocIds ?? []), docId]));
+          event(entityId, 'Document archived', 'Documents');
+          toast('Document archived.');
+        },
+
+        increaseAccountLimit: (entityId) => {
+          updateEntity(entityId, (e) => void (e.accountLimitIncreased = true));
+          toast('Account limit increased. The entity can add more than three active accounts.');
         },
 
         uploadDocument: (caseId, type, file) => {

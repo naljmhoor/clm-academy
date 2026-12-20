@@ -3,7 +3,7 @@
 // 'open' = the sources disagree or are silent — the article says so instead of inventing a rule.
 
 export interface Source {
-  doc: 'CLM BRD Phase I' | 'CLM BRD Phase II' | 'CLM BRD Phase IV' | 'Jira' | 'CLM screenshots' | 'Staging recording' | 'CLM Academy analysis';
+  doc: 'CLM BRD Phase I' | 'CLM BRD Phase II' | 'CLM BRD Phase III' | 'CLM BRD Phase IV' | 'Jira' | 'CLM screenshots' | 'Staging recording' | 'Sandbox review' | 'CLM Academy analysis';
   section: string;
 }
 
@@ -11,7 +11,7 @@ export interface Article {
   id: string;
   title: string;
   titleAr: string;
-  category: 'Getting started' | 'Case management' | 'Due diligence checks' | 'Ownership & authority' | 'Lifecycle cases' | 'Request cases' | 'Closing a case' | 'Release scope';
+  category: 'Getting started' | 'Case management' | 'Due diligence checks' | 'Ownership & authority' | 'Lifecycle cases' | 'Request cases' | 'Entity Profile' | 'Closing a case' | 'Release scope';
   summary: string;
   summaryAr: string;
   /** Paragraphs; lines starting with "- " render as bullets. */
@@ -28,6 +28,8 @@ const BRD2 = (section: string): Source => ({ doc: 'CLM BRD Phase II', section })
 const BRD4 = (section: string): Source => ({ doc: 'CLM BRD Phase IV', section });
 const JIRA = (section: string): Source => ({ doc: 'Jira', section });
 const SCREENS = (section: string): Source => ({ doc: 'CLM screenshots', section });
+const BRD3 = (section: string): Source => ({ doc: 'CLM BRD Phase III', section });
+const SANDBOX = (section: string): Source => ({ doc: 'Sandbox review', section });
 
 export const ARTICLES: Article[] = [
   {
@@ -57,7 +59,7 @@ export const ARTICLES: Article[] = [
     title: 'How cases enter CLM',
     titleAr: 'كيف تدخل الحالات إلى النظام',
     category: 'Getting started',
-    summary: 'A case is created by a system event, a scheduled condition or a borrower request. Case types: Due Diligence (EDD), Change of Circumstance, ZATCA Certificate Expiry, Activity License Expiry, Authorization Request, Delegation Request and IBAN Review.',
+    summary: 'A case is created by a system event, a scheduled condition, a borrower request, or manually by Operations (Due Diligence only, with Create case). Case types: Due Diligence (EDD), Change of Circumstance, ZATCA Certificate Expiry, Activity License Expiry, Authorization Request, Delegation Request and IBAN Review.',
     summaryAr: 'تُنشأ الحالة بسبب حدث في النظام أو شرط مجدول أو طلب من المستخدم. في الإصدار الأول النوع الوحيد هو العناية الواجبة المعززة (EDD) ويُنشئه النظام تلقائياً.',
     body: [
       'A Case is a workflow that needs review, an owner, a status lifecycle and a final decision. An Action is different: it is executed immediately on request, has no queue and no assignment, but is still logged.',
@@ -616,6 +618,78 @@ export const ARTICLES: Article[] = [
     status: 'confirmed',
     relatedTours: ['iban'],
     keywords: ['iban', 'bank account', 'spare', 'bank', 'آيبان', 'حساب بنكي', 'بنك'],
+  },
+  // ---- Phase III: Create case manually & Entity Profile ----------------------
+  {
+    id: 'create-case',
+    title: 'Create a case manually',
+    titleAr: 'إنشاء كيس يدوياً',
+    category: 'Case management',
+    summary: 'Authorized Operations users can open a Due Diligence case for any registered company from the Case Queue (Create case), without waiting for onboarding to finish. Only Due Diligence can be created manually, and a company can have only one DD case.',
+    summaryAr: 'يقدر مستخدمو العمليات المصرّح لهم فتح كيس Due Diligence لأي شركة مسجّلة من Case Queue عبر Create case، بدون انتظار اكتمال التسجيل. النوع الوحيد اللي ينشأ يدوياً هو Due Diligence، وللشركة كيس DD واحد فقط.',
+    body: [
+      'When to use it: Sales referred a company, or you have enough information (for example from Wathq or Amaly) to review the company before the borrower finishes onboarding.',
+      '- Case Queue → Create case. Entity and Case type are required; Case type offers Due Diligence only.',
+      '- Search the entity by name, ID or CR. The card shows the product (Crowdfunding or SCF) and the onboarding progress.',
+      '- If the company already has a DD case — Open, In Progress, Need Info or Closed — CLM shows "A Due Diligence case already exists" with the Case ID and an Open case link, and Create case stays disabled.',
+      '- Otherwise CLM confirms "No Due Diligence case exists for this entity" and you can create it. The new case opens straight away.',
+      '- The case starts Open. The Activity Log records who created it manually and when. The EDD checks run when the case moves to In Progress.',
+      '- Creating the case does not change the company’s onboarding progress, and missing onboarding tasks do not block creation or approval.',
+      'Permission: Create Case (Operation L1–L3, SuperAdmin L1).',
+      'Not confirmed in the Sandbox review: the initial priority and assignee of a manually created case. CLM Academy creates it as High priority and unassigned.',
+    ],
+    sources: [{ doc: 'Jira', section: 'DF-4962 Manually Create Due Diligence Case' }, SANDBOX('Case Queue → Create case dialog')],
+    status: 'confirmed',
+    relatedTours: ['create-case'],
+    relatedArticles: ['edd-overview', 'entity-profile'],
+    keywords: ['create case', 'manual case', 'new case', 'manually', 'due diligence case', 'duplicate', 'already exists', 'referred', 'إنشاء كيس', 'كيس جديد', 'يدوي', 'مكرر'],
+  },
+  {
+    id: 'entity-profile',
+    title: 'The Entity Profile',
+    titleAr: 'ملف المنشأة (Entity Profile)',
+    category: 'Entity Profile',
+    summary: 'One place for everything about a company: Overview, Ownership & Management, Signing Authority, Users, Bank Information, Cases and Documents, with Entity Flags, Warnings, Consent and Recent activity on the right.',
+    summaryAr: 'مكان واحد لكل ما يخص الشركة: Overview وOwnership & Management وSigning Authority وUsers وBank Information وCases وDocuments، مع Entity Flags وWarnings وConsent وRecent activity على الجانب.',
+    body: [
+      'Open it from Client Registry → Entities, from the client name in the Case Queue, or from Entity Details in any case.',
+      '- Header: entity name and unified number, client type, registry status, Profile ID, Entity ID and the ⋯ actions menu.',
+      '- Overview: KYB, KYC, national address, VAT & Zakat, activity licenses, AML screening and workforce.',
+      '- Ownership & Management: Owners & Executives, ownership hierarchy, Wathq snapshots (newest first) and change history. Read-only — the data comes from Wathq.',
+      '- Signing Authority: opens read-only; Edit unlocks it.',
+      '- Users: users and invited users, Add user, and user actions.',
+      '- Bank Information: owned and related beneficiary accounts, Increase account limit.',
+      '- Cases: every CLM case for the company. Click a Case ID to open it.',
+      '- Documents: documents from all cases, Upload, Request documents, View, Download and Archive.',
+      'The profile shows the same records as the cases. A change made in either place shows in both, and the profile is not a separate copy of client data.',
+    ],
+    sources: [BRD3('UC001 Entity Profile'), BRD3('UC002 Ownership & Management Structure'), BRD3('UC006 Entity Cases'), SANDBOX('Entity Profile tabs and rail')],
+    status: 'confirmed',
+    relatedTours: ['entity-profile', 'entity-case-link'],
+    relatedArticles: ['entity-actions', 'create-case'],
+    keywords: ['entity profile', 'company profile', 'profile', 'client registry', 'entities', 'entity', 'company page', 'ملف المنشأة', 'ملف الشركة', 'المنشأة'],
+  },
+  {
+    id: 'entity-actions',
+    title: 'Entity Profile actions',
+    titleAr: 'إجراءات ملف المنشأة',
+    category: 'Entity Profile',
+    summary: 'From the ⋯ menu: Flag entity (Flag Type and reason required), Password reset and Block entity. For users: Edit user information, Check sanction list, See sanction response, Verify mobile number ownership, Add user, Manage permissions and Deactivate / Reactivate user.',
+    summaryAr: 'من قائمة ⋯: Flag entity (نوع العلامة والسبب إلزاميان) وPassword reset وBlock entity. وللمستخدمين: Edit user information وCheck sanction list وSee sanction response وVerify mobile number ownership وAdd user وManage permissions وDeactivate / Reactivate user.',
+    body: [
+      '- Flag entity: marks the company for attention without restricting access. Flag types: User blocked from withdrawal, Company early profit distribution, Company suspicious business activities, Suspicious User, Forbidden User, Conflict Of Interest. Both type and reason are required; the submit button is labelled "Close".',
+      '- Block entity: restricts the company and blocks its users. Password reset: sends the entity a reset link.',
+      '- Edit user information: User name and Phone number are required; date of birth from a verified source is read-only; Designation is User, Owner or Executive.',
+      '- Add user: user type, National ID / Iqama, date of birth, name and phone are required; you can send an invitation and a SIMAH consent, and choose permissions.',
+      '- Deactivating a user removes access for this entity only and keeps the record.',
+      'Permissions: Flag, Block and Reset Password are limited to Operation L1 and SuperAdmin L1 in the BRD matrix.',
+      'Not confirmed in the Sandbox review: the confirmation screens for Password reset and Block entity (not opened, to avoid acting on Sandbox data). CLM Academy asks for confirmation before both.',
+    ],
+    sources: [BRD3('UC001 Actions'), BRD3('UC003 User Management'), BRD3('UC004 Manage User Profile'), BRD3('CLM Permission Matrix'), SANDBOX('Flag Entity dialog, User actions, Edit user information, Add user')],
+    status: 'confirmed',
+    relatedTours: ['manage-entity'],
+    relatedArticles: ['entity-profile'],
+    keywords: ['flag', 'flag entity', 'block', 'block entity', 'password reset', 'edit user', 'add user', 'deactivate', 'verify mobile', 'sanction', 'permissions', 'علامة', 'حظر', 'إعادة كلمة المرور', 'تعديل مستخدم', 'إضافة مستخدم'],
   },
   {
     id: 'compliance-documents',

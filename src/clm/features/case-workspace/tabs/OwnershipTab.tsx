@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { AlertTriangle, ArrowRight, Bot, Building2, ChevronDown, ChevronUp, Loader2, RefreshCw, SquareUser, Upload } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Bot, Pencil, Building2, ChevronDown, ChevronUp, Loader2, RefreshCw, SquareUser, Upload } from 'lucide-react';
 import type { SigningDocument } from '@/domain/types';
 import { impactedSigningDocuments, signingMissingDocuments, signingSummary } from '@/domain/eddRules';
 import { OwnershipChangesSection } from '../lifecycle/CocSections';
+import { Masked } from '../lifecycle/shared';
 import { useClm } from '@/store/caseStore';
 import { fmtDateTime } from '@/clm/format';
 import { SectionCard } from '@/clm/components/ui/Card';
@@ -39,7 +40,7 @@ export function OwnershipTab() {
 
 // ---- Owners & Executives ---------------------------------------------------
 
-function OwnersSection() {
+export function OwnersSection() {
   const { c, readOnly } = useWs();
   const refresh = useClm((s) => s.refreshOwners);
   const o = c.edd.owners;
@@ -66,7 +67,7 @@ function OwnersSection() {
             {(o.data ?? []).map((r) => (
               <tr key={r.id} className="border-t border-line">
                 <td className="bidi h-12 px-3">{r.name}</td>
-                <td className="px-3">{r.idNumber}</td>
+                <td className="px-3">{r.idNumber && r.idNumber !== '-' ? <Masked value={r.idNumber} label="ID number" /> : '-'}</td>
                 <td className="px-3">{r.role}</td>
                 <td className="px-3">{r.ownership !== undefined ? `${r.ownership} %` : '-'}</td>
               </tr>
@@ -121,7 +122,7 @@ function HierarchyNodeView({ id, depth }: { id: string; depth: number }) {
   );
 }
 
-function HierarchySection() {
+export function HierarchySection() {
   const { c } = useWs();
   return (
     <SectionCard id="hierarchy" title="Ownership Hierarchy" subtitle={`Retrieved from Wathq · Owners are shown beneath the company they own.`}>
@@ -339,14 +340,17 @@ function Accordion({ title, required, summary, children, id, badge, defaultOpen 
   );
 }
 
-function SigningSection() {
+/** gated: start read-only with an Edit button (Entity Profile, as in the Sandbox). */
+export function SigningSection({ gated = false }: { gated?: boolean }) {
   const { c } = useWs();
   // Remount the editor whenever the saved configuration changes (save, bot apply, reset).
-  return <SigningEditor key={`${c.id}-${c.edd.signing.savedAt ?? 'initial'}`} />;
+  return <SigningEditor key={`${c.id}-${c.edd.signing.savedAt ?? 'initial'}`} gated={gated} />;
 }
 
-function SigningEditor() {
-  const { c, entity, readOnly } = useWs();
+function SigningEditor({ gated = false }: { gated?: boolean }) {
+  const { c, entity, readOnly: wsReadOnly } = useWs();
+  const [editing, setEditing] = useState(!gated);
+  const readOnly = wsReadOnly || !editing;
   const { saveSigning, ensureWorking } = useClm();
   const s = c.edd.signing;
   const [manager, setManager] = useState(s.defaultManagerId);
@@ -418,10 +422,18 @@ function SigningEditor() {
       subtitle={subtitle}
       subtitleTone={incomplete || (isCoc && savedImpacted > 0) ? 'error' : 'muted'}
       actions={
-        <Button size="sm" onClick={() => setBot(true)} disabled={!canBot} title={canBot ? undefined : 'No AOA bot result is available yet'} data-tour="view-bot-result">
-          <Bot className="h-3.5 w-3.5" />
-          View Bot Result
-        </Button>
+        <span className="flex items-center gap-2">
+          <Button size="sm" onClick={() => setBot(true)} disabled={!canBot} title={canBot ? undefined : 'No AOA bot result is available yet'} data-tour="view-bot-result">
+            <Bot className="h-3.5 w-3.5" />
+            View Bot Result
+          </Button>
+          {gated && !editing && !wsReadOnly && (
+            <Button size="sm" onClick={() => setEditing(true)} data-tour="signing-edit">
+              <Pencil className="h-3.5 w-3.5" />
+              Edit
+            </Button>
+          )}
+        </span>
       }
     >
       <div className="space-y-3 px-1">

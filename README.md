@@ -9,7 +9,7 @@ Everything is simulated. The app never calls a Manafa system, and every company,
 ```bash
 npm install
 npm run dev          # http://localhost:5180 (opens CLM Academy home)
-npm test             # 45 unit tests: domain rules, Phase II rules, seed, tours, practice, knowledge search, Ask CLM
+npm test             # 58 unit tests: domain rules, Phase II rules, seed, tours, practice, knowledge search, Ask CLM
 npm run build        # static web build in dist/ — deploy to any static host
 npm run build:html   # single self-contained file: dist-single/clm-academy.html
 ```
@@ -48,6 +48,8 @@ npm run build:html   # single self-contained file: dist-single/clm-academy.html
 | CS-1869 / CS-1871 | SCF companies: matrix disabled / enabled |
 | CS-2002, 2003, 2012, 2013, 2022, 2023, 2032, 2052, 1865, 1867 | Explore: other variants (review-only and ownership CoC, ZATCA no renewal, decided and closed requests, On Hold) |
 | CS-2101 – CS-2108 | Practice scenarios 9–16 |
+| Entities 33001–33011 | Registered companies with no case yet — for Create case (tour uses 33003, practice 33005 / 33007) |
+| Entity 32102 (CS-1845) | Entity Profile tours |
 
 Tours and scenarios reset their own cases when started or restarted.
 
@@ -80,6 +82,13 @@ docs/ANALYSIS.md source analysis, discrepancy log, open questions
 - **Missing translations** fall back to English with a console warning in development. A unit test fails if any step lacks Arabic text.
 - **Card placement** is handled by `placement.ts`. The card never covers the highlighted control, an open dropdown, a dialog or the Ask CLM panel. When no space fits, it docks to a screen corner, then narrows or collapses. The dim overlay never captures clicks on the highlighted control, and dropdowns and dialogs open above it.
 - **Adding a tour:** add anchors to the components, a config in `tours.ts`, and entries in both content files.
+
+## Create case manually & Entity Profile (Phase III)
+
+- **Create case** (Case Queue): Due Diligence only; entity search by name, ID or CR; one DD case per entity (open or closed) with a link to the existing case; the new case opens Open and is recorded in the Activity Log.
+- **Entity Profile** (Client Registry → Entities, or the client name anywhere): Overview, Ownership & Management, Signing Authority, Users (+ user profile), Bank Information, Cases, Documents; rail with Entity Flags, Warnings, Consent and Recent activity; ⋯ actions Flag entity, Password reset, Block entity.
+- Profile sections use the entity's Due Diligence case as their data, so changes appear in both places.
+- Sandbox findings and discrepancies: `docs/ANALYSIS.md` section 11.
 
 ## Case types (Phase II)
 

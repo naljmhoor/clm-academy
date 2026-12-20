@@ -235,3 +235,54 @@ Sources: CLM BRD Phase II (UC001–UC009), CLM BRD Phase IV (UC001–UC003 = ASQ
 - Q-P1: Should deciding a Delegation / IBAN request close the case automatically (BRD) or keep it open for a manual close (recordings)?
 - Q-P2: For decision cases, may the admin choose a resolution different from the recorded decision?
 - Q-P3: Which permissions make up the authorization tree in production (14 vs 16)?
+
+## 11. Phase III — Create case manually & Entity Profile (Sandbox review, 20 Dec 2026)
+
+Sources: Jira DF-4962 (Manually Create DD Case), DF-4478 / DF-4961 (epics — no detail beyond pointing to the BRD), Confluence "Borrower Entity Profile" (CLM BRD Phase III, UC001–UC008, permission matrix), and a review of the Sandbox admin (CLM → Case Queue, Client Registry → Entities, one test entity and one test user). Figma links in the BRD could not be opened. Only structure, labels, validations and states were recorded — no client values.
+
+### Sandbox findings
+
+**Create case (Case Queue → Create case)**
+- Dialog "Create case — Manually open a case for a registered entity." Fields: Entity * and Case type *. Case type offers **Due Diligence only**.
+- Entity search placeholder "Search by entity name, ID or CR"; empty state "No results found."; results show "name – unified number" and "ID · CR".
+- Selected entity card: icon, name – unified number, ID · CR, product badge (Crowdfunding / SCF) and onboarding badge ("Onboarding complete" or "Onboarding n/4"), clear (×).
+- Existing DD case: red "A Due Diligence case already exists — Only one DD case is allowed per entity, including closed cases." plus a card with the Case ID, status and resolution, creator, date and "Open case"; Create case disabled.
+- No DD case: green "No Due Diligence case exists for this entity — You can create one."; Create case enabled.
+
+**Entity Profile (Client Registry → Entities → entity)**
+- Header: name – unified number (underlined), client type badge, registry status badge, Profile ID, Entity ID, ⋯ menu: Flag entity, Password reset, Block entity (red).
+- Tabs: Overview, Ownership & Management, Signing Authority, Users, Bank Information, Cases, Documents (`?tab=` keys overview, ownership_management, signing_authority, users, bank_information, cases, documents).
+- Overview: KYB Verification (refresh, entity activities), KYC Verification, National address, VAT & Zakat Certificate, Activity licenses (Add license), AML screening, Workforce Information ("Retrieve from Masdr" empty state).
+- Right rail (not on Users): Entity Flags, Entity Warnings, Entity Consent, Recent activity (View all).
+- Ownership & Management: Owners & Executives (refresh, masked IDs), Ownership Hierarchy, Wathq snapshots, Change history ("Detected by comparing each new Wathq response with the previous successful one").
+- Signing Authority: View Bot Result + Edit; default authorized manager, per-document signatories, Facility Limit.
+- Users: Users / Invited users, Add user, search "by name or ID number", Filters; columns User name, Designation, ID number, Account status, Nationality, Phone number, Date of birth, Source, Actions. Row menu: Edit user information, Check sanction list, See sanction response, Verify mobile number ownership.
+- Add user drawer: User type *, National ID / Iqama *, Date of Birth *, Name *, Phone Number * (+966); Send invitation, Send SIMAH consent; Permissions (Can delegate, Select all, permission groups).
+- Edit user information: User name *, Date of birth (Hijri, read-only), Phone number *, Designation; Cancel / Save changes.
+- User profile tabs: Overview (Personal information, Relationship with entity; Account, Verification with Verify, AML screening with Check), Delegation & permissions (Delegation record "Add delegation", Permissions "Manage permissions"), Associated accounts, History log. More actions: Edit user information, Deactivate user.
+- Bank Information: Bank accounts with Owned accounts / Related beneficiary accounts, Increase account limit, empty "No bank accounts".
+- Cases: search by Case ID, Filters; columns Case ID, Case Type, Status, Assignee, Created Date.
+- Documents: Upload Document, Request documents; columns Document Name, Document Type, Upload By, Status, Last updated, Actions (View, Download, Archive).
+- Flag Entity dialog: Flag Type * (User blocked from withdrawal, Company early profit distribution, Company suspicious business activities, Suspicious User, Forbidden User, Conflict Of Interest), Reason of Flag; Cancel / **Close**. Submitting empty shows "Flag type is required" and "Reason is required".
+
+### Not inspected (to avoid changing Sandbox data)
+- Submitting Create case — so the success message, initial priority and initial assignee were not observed.
+- Password reset and Block entity — not opened, in case either acts without a confirmation step.
+- Submitting Flag entity, Edit user, Add user, Deactivate user, Archive document, Increase account limit.
+- User type options in Add user; filters on Users and Cases; Wathq snapshot detail and change history with data (empty on the test entity); Related beneficiary accounts with data.
+
+### Discrepancies and decisions
+
+| # | Topic | Sources | Decision in CLM Academy |
+| --- | --- | --- | --- |
+| E1 | Flag Entity submit label | Sandbox button reads "Close" | Kept "Close" to match the screen; flagged as a likely label bug |
+| E2 | Reason of Flag | No asterisk, but required on submit | Required, same message as the Sandbox |
+| E3 | Entity Cases columns | BRD UC006: + Priority, SLA Status | Sandbox columns used (no Priority / SLA) |
+| E4 | Users row actions | BRD UC003 lists "Send SIMAH consent"; Sandbox row menu doesn't have it (it is in Add user) | Sandbox menu used |
+| E5 | Entity Activities | BRD UC007 separate "Activities"; Sandbox shows "Recent activity" in the rail | Rail card with View all |
+| E6 | Created case — priority / assignee | Not specified in DF-4962; not observed | High priority (as other DD cases in the queue), unassigned — assumption |
+| E7 | Success message after create | DF-4962: success message + open workspace; text not observed | Toast "Case CS-n created." and the case opens |
+| E8 | Password reset / Block confirmations | Not observed | Confirmation dialogs added in the trainer — assumption |
+| E9 | Register External Delegation (UC008) | Sandbox shows "Add delegation" on the user profile | Not simulated; explained in the empty state |
+| E10 | Bank actions (approve/reject, history, certificates) | BRD UC005 | Only Increase account limit and the account list are simulated; IBAN decisions stay in IBAN Review cases |
+| E11 | Entity without a DD case | Not observed | Overview shows KYB basics and an empty state; users and ownership appear once a DD case exists |

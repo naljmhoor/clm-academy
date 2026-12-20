@@ -4,6 +4,7 @@
 import type { TourContent } from '../i18n';
 
 import { AR_PHASE2 } from './phase2.ar';
+import { AR_PHASE3 } from './phase3.ar';
 
 const BASE: TourContent = {
   intro: {
@@ -278,4 +279,4 @@ const BASE: TourContent = {
   },
 };
 
-export const AR: TourContent = { ...BASE, ...AR_PHASE2 };
+export const AR: TourContent = { ...BASE, ...AR_PHASE2, ...AR_PHASE3 };

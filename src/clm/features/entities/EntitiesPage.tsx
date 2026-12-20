@@ -33,7 +33,7 @@ export function EntitiesPage() {
       <h1 className="text-xl font-semibold">Entities</h1>
       <p className="mt-0.5 text-sm text-ink-muted">View and manage all registered entities</p>
       <div className="mb-4 mt-5 flex flex-wrap items-center gap-3">
-        <label className="flex h-9 w-96 items-center gap-2 rounded-md border border-line px-3">
+        <label className="flex h-9 w-96 items-center gap-2 rounded-md border border-line px-3" data-tour="entities-search">
           <Search className="h-4 w-4 text-ink-muted" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by client ID, entity name, CR number or unified number" className="w-full text-sm outline-none placeholder:text-ink-faint" />
           {q && (

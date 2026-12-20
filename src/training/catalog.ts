@@ -19,7 +19,7 @@ export const CATALOG: CatalogGroup[] = [
     label: 'Due Diligence (EDD)',
     labelAr: 'العناية الواجبة (EDD)',
     tours: ['first-edd', 'missing-info', 'signing', 'license', 'close-edd'],
-    scenarios: SCENARIOS.filter((s) => /^CS-19\d\d$/.test(s.caseId) && s.id !== 'closed-review').map((s) => s.id),
+    scenarios: SCENARIOS.filter((s) => /^CS-19\d\d$/.test(s.caseId) && s.id !== 'closed-review' && !s.entityIds).map((s) => s.id),
   },
   { id: 'coc', label: 'Change of Circumstance', labelAr: 'تغيّر الظروف', tours: ['coc'], scenarios: ['coc-signatory-left'] },
   { id: 'zatca', label: 'ZATCA Certificate Expiry', labelAr: 'انتهاء شهادة ZATCA', tours: ['zatca-expiry'], scenarios: ['zatca-service-down'] },
@@ -27,6 +27,7 @@ export const CATALOG: CatalogGroup[] = [
   { id: 'authorization', label: 'Authorization Request', labelAr: 'طلب الصلاحيات', tours: ['authorization'], scenarios: ['authorization-adjust'] },
   { id: 'delegation', label: 'Delegation Request', labelAr: 'طلب التفويض', tours: ['delegation'], scenarios: ['delegation-verify'] },
   { id: 'iban', label: 'IBAN Review', labelAr: 'مراجعة الآيبان', tours: ['iban'], scenarios: ['iban-mismatch'] },
+  { id: 'entity', label: 'Entity Profile & Create case', labelAr: 'ملف المنشأة وإنشاء الكيسات', tours: ['create-case', 'entity-profile', 'manage-entity', 'entity-case-link'], scenarios: ['create-dd-case', 'duplicate-dd-case', 'find-entity-registry', 'entity-case-navigation', 'manage-entity-actions', 'profile-request-documents'] },
   { id: 'other', label: 'Compliance documents & On Hold', labelAr: 'مستندات الامتثال والحالات المعلّقة', tours: ['compliance-docs', 'reactivate-on-hold'], scenarios: ['compliance-request', 'on-hold-reactivate'] },
 ];
 
@@ -47,6 +48,12 @@ const SCENARIO_AR: Record<string, { title: string; objective: string }> = {
   'delegation-verify': { title: 'اعتماد تفويض بمفوَّض موثّق', objective: 'وثّق المفوَّض الأول، واختره، واعتمد الطلب، ثم أغلق الكيس.' },
   'iban-mismatch': { title: 'قرار مراجعة آيبان', objective: 'اتخذ القرار الصحيح مع ذكر السبب ثم أغلق الكيس.' },
   'on-hold-reactivate': { title: 'إعادة تفعيل كيس معلّق', objective: 'استلم الكيس وأعده إلى العمل.' },
+  'create-dd-case': { title: 'فتح كيس عناية واجبة لشركة محالة', objective: 'أنشئ كيس Due Diligence بنفسك ثم تأكد أنه انسجّل صح.' },
+  'duplicate-dd-case': { title: 'شركة عندها كيس عناية واجبة سابق', objective: 'تحقق عبر Create case ثم افتح الكيس الموجود بدل إنشاء كيس جديد.' },
+  'find-entity-registry': { title: 'البحث عن شركة في Client Registry', objective: 'اعثر على الشركة وافتح ملفها وراجع كيساتها.' },
+  'entity-case-navigation': { title: 'التنقل بين الشركة وكيساتها', objective: 'انتقل من الكيس إلى الشركة وراجع تنبيهاتها وكيساتها ثم ارجع.' },
+  'manage-entity-actions': { title: 'وضع علامة على شركة وتحديث مستخدم', objective: 'ضع علامة على المنشأة بالنوع والسبب الصحيحين، وحدّث رقم جوال المستخدم، وتحقق من ملكية الرقم الجديد.' },
+  'profile-request-documents': { title: 'طلب مستندات من ملف المنشأة', objective: 'اطلب المستند من الملف وتأكد أن كيس العناية الواجبة يعرض نفس الطلب.' },
   'compliance-request': { title: 'طلب مستندات امتثال ناقصة', objective: 'اطلب المستندين في طلب واحد وتأكد أن المقترض يقدر يرفعها.' },
 };
 

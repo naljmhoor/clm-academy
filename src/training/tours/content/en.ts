@@ -2,6 +2,7 @@
 import type { TourContent } from "../i18n";
 
 import { EN_PHASE2 } from "./phase2.en";
+import { EN_PHASE3 } from "./phase3.en";
 
 const BASE: TourContent = {
   "intro": {
@@ -276,4 +277,4 @@ const BASE: TourContent = {
   }
 };
 
-export const EN: TourContent = { ...BASE, ...EN_PHASE2 };
+export const EN: TourContent = { ...BASE, ...EN_PHASE2, ...EN_PHASE3 };

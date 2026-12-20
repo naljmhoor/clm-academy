@@ -86,7 +86,32 @@ function makeEntity(i: number, r: Rng): Entity {
     unified: `70${r.digits(8)}`,
     clientType: i % 9 === 4 ? 'qualified_investor' : 'borrower',
     registryStatus: r.pick(['New Borrowers', 'New Borrowers', 'Active', 'Compliance Review']),
+    ...profileFields(i),
   };
+}
+
+/** Entity Profile header and onboarding details. Derived from the index so the random sequence is unchanged. */
+function profileFields(i: number): Pick<Entity, 'profileId' | 'onboardingProduct' | 'onboarding'> {
+  return { profileId: String(620011 + i * 37), onboardingProduct: i % 4 === 1 ? 'SCF' : 'Crowdfunding', onboarding: { done: 4, total: 4 } };
+}
+
+/** Registered companies that have no case yet — used to practise Create case. All fictional. */
+const NO_CASE_COMPANIES: [string, string, 'Crowdfunding' | 'SCF', number][] = [
+  ['شركة ضياء الصناعية', 'Diyaa Industrial Co.', 'Crowdfunding', 1],
+  ['شركة سهول للأغذية', 'Suhool Foods Co.', 'SCF', 0],
+  ['شركة مرسى للخدمات اللوجستية', 'Marsa Logistics Services', 'Crowdfunding', 3],
+  ['شركة قمم للمقاولات', 'Qimam Contracting Co.', 'SCF', 2],
+  ['شركة بوابة الشمال التجارية', 'North Gate Trading Co.', 'Crowdfunding', 0],
+  ['شركة ركائز للطاقة', 'Rakaez Energy Co.', 'Crowdfunding', 4],
+];
+
+/**
+ * EDD data for a Due Diligence case created manually (DF-4962). Deterministic per entity.
+ * Nothing has run yet: the EDD jobs start when the case moves to In Progress.
+ */
+export function buildManualEdd(entity: Entity, createdAt: number): EddData {
+  const r = createRng(Number(entity.id) || 1);
+  return buildEdd(entity, { status: 'open', jobs: false, kycGood: true, scenario: HAPPY }, r, createdAt);
 }
 
 function fileRef(name: string, at: number, r: Rng): FileRef {
@@ -417,6 +442,21 @@ export function createSeed(): SeedData {
       if (c.resolution) c.resolutionReason = x.resolution === 'approved' ? '-' : (c.decision?.reason ?? 'Rejected after review.');
     }
     cases.push(c);
+  });
+
+  NO_CASE_COMPANIES.forEach(([nameAr, nameEn, product, done], k) => {
+    entities.push({
+      id: String(33001 + k * 2),
+      nameAr,
+      nameEn,
+      cr: String(1051234567 + k * 1111),
+      unified: String(7061234567 + k * 1111),
+      clientType: 'borrower',
+      registryStatus: 'New Borrowers',
+      profileId: String(631011 + k * 37),
+      onboardingProduct: product,
+      onboarding: { done, total: 4 },
+    });
   });
 
   return { users: USERS, entities, cases };

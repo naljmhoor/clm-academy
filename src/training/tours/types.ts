@@ -36,5 +36,7 @@ export interface Tour {
   level: 'Beginner' | 'Intermediate';
   /** Cases restored to their starting state when the tour starts or restarts. */
   caseIds: string[];
+  /** Entities restored to the seed (and training-created cases removed) when the tour starts. */
+  entityIds?: string[];
   steps: TourStep[];
 }

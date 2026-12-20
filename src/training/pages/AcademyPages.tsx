@@ -272,7 +272,7 @@ function ScenarioItem({ id }: { id: string }) {
             variant="academy"
             onClick={() => {
               resumePractice(id);
-              navigate(`/cases/${s.caseId}`);
+              navigate(s.startRoute ?? `/cases/${s.caseId}`);
             }}
           >
             {t.cont}

@@ -4,6 +4,7 @@
 import { amlOverall, evaluateRequirements } from '@/domain/eddRules';
 import type { TourCtx } from '../tours/types';
 import { PHASE2_SCENARIOS } from './scenariosPhase2';
+import { PHASE3_SCENARIOS } from './scenariosPhase3';
 
 export interface PracticeTask {
   id: string;
@@ -16,7 +17,12 @@ export interface PracticeScenario {
   id: string;
   title: string;
   difficulty: 'Easy' | 'Medium' | 'Hard';
+  /** The scenario's case (restored on start). Empty for entity-only scenarios. */
   caseId: string;
+  /** Entities restored to the seed on start (training-created cases are removed). */
+  entityIds?: string[];
+  /** Where the scenario starts (defaults to the case). */
+  startRoute?: string;
   context: string;
   objective: string;
   tasks: PracticeTask[];
@@ -206,6 +212,6 @@ export const SCENARIOS: PracticeScenario[] = [
   },
 ];
 
-SCENARIOS.push(...PHASE2_SCENARIOS);
+SCENARIOS.push(...PHASE2_SCENARIOS, ...PHASE3_SCENARIOS);
 
 export const scenarioById = (id: string) => SCENARIOS.find((s) => s.id === id);

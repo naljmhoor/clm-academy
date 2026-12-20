@@ -41,6 +41,63 @@ export interface Entity {
   complianceRequests?: ComplianceRequest[];
   /** Simulated borrower-side tasks (UC008, UC009). */
   borrowerTasks?: BorrowerTask[];
+  // ---- Entity Profile (CLM Phase III) ----
+  profileId?: string;
+  /** Onboarding product and progress (shown in the Create case entity card). */
+  onboardingProduct?: 'Crowdfunding' | 'SCF';
+  onboarding?: { done: number; total: number };
+  flags?: EntityFlag[];
+  blocked?: boolean;
+  /** Users added from the Entity Profile (stakeholders from Wathq live on the DD case). */
+  addedUsers?: Stakeholder[];
+  invitedUsers?: InvitedUser[];
+  /** Documents archived from the Entity Profile (hidden from the active list). */
+  archivedDocIds?: string[];
+  accountLimitIncreased?: boolean;
+  wathqSnapshots?: WathqSnapshot[];
+  /** Significant entity events recorded by Entity Profile actions (cases add their own). */
+  events?: EntityEvent[];
+}
+
+export interface EntityFlag {
+  id: string;
+  type: string;
+  reason: string;
+  at: string;
+  byId: string;
+}
+export interface InvitedUser {
+  id: string;
+  name: string;
+  nid: string;
+  phone: string;
+  dob: string;
+  type: string;
+  addedById: string;
+  invitedAt: string;
+  status: 'Pending' | 'Expired';
+}
+export interface WathqSnapshot {
+  id: string;
+  at: string;
+  trigger: string;
+  status: 'Success' | 'Failed';
+  owners: OwnerRow[];
+}
+export interface EntityEvent {
+  id: string;
+  at: string;
+  title: string;
+  category: 'Entity' | 'Ownership' | 'Documents' | 'Users' | 'Compliance' | 'Cases';
+}
+
+export interface UserHistoryEntry {
+  id: string;
+  action: string;
+  previous: string;
+  updated: string;
+  byId: string;
+  at: string;
 }
 
 export interface ComplianceRequest {
@@ -83,6 +140,13 @@ export interface Stakeholder {
   kind: 'person' | 'company';
   /** False when the person has left the company (Change of Circumstance). */
   active?: boolean;
+  // ---- Entity Profile user fields ----
+  accountStatus?: 'Registered' | 'Unregistered' | 'Deactivated';
+  source?: 'Wathq' | 'Admin';
+  phoneVerified?: boolean;
+  sanction?: 'Not checked' | 'Clear';
+  permissions?: string[];
+  history?: UserHistoryEntry[];
 }
 
 // ---- KYB -------------------------------------------------------------------

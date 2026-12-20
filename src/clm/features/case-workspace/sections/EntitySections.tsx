@@ -7,7 +7,7 @@ import { Field, FieldGrid, SectionCard } from '@/clm/components/ui/Card';
 import { Badge } from '@/clm/components/ui/Badge';
 import { Button } from '@/clm/components/ui/Button';
 import { Drawer } from '@/clm/components/ui/Dialog';
-import { CLIENT_TYPE_LABEL } from '../../case-shared/ClientLink';
+import { ClientLink, CLIENT_TYPE_LABEL } from '../../case-shared/ClientLink';
 import { personName, useWs } from '../context';
 import { RefreshButton, WATHQ_COOLDOWN_MS } from './common';
 import { HelpTip } from '@/training/help/HelpTip';
@@ -17,7 +17,11 @@ export function EntityDetailsSection() {
   return (
     <SectionCard id="entity-details" title="Entity Details">
       <FieldGrid>
-        <Field label="Client Name">{entity.nameAr}</Field>
+        <Field label="Client Name">
+          <span data-tour="case-entity-link">
+            <ClientLink entity={entity} />
+          </span>
+        </Field>
         <Field label="CR Number">{entity.cr}</Field>
         <Field label="Unified Number">{entity.unified}</Field>
         <Field label="Client Type">{CLIENT_TYPE_LABEL[entity.clientType]}</Field>

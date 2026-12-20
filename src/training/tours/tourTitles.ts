@@ -14,4 +14,8 @@ export const TOUR_TITLES: Record<string, string> = {
   iban: 'IBAN Review',
   'compliance-docs': 'Request compliance documents',
   'reactivate-on-hold': 'Reactivate an On Hold EDD case',
+  'create-case': 'Create a case manually',
+  'entity-profile': 'Explore the Entity Profile',
+  'manage-entity': 'Manage entity information',
+  'entity-case-link': 'Entity Profile and cases',
 };

@@ -3,7 +3,8 @@ import { AppShell } from '@/clm/components/layout/AppShell';
 import { CaseQueuePage } from '@/clm/features/case-queue/CaseQueuePage';
 import { CaseWorkspacePage } from '@/clm/features/case-workspace/CaseWorkspacePage';
 import { EntitiesPage, NotInTrainingPage } from '@/clm/features/entities/EntitiesPage';
-import { EntityProfilePage } from '@/clm/features/entities/EntityProfilePage';
+import { EntityProfilePage } from '@/clm/features/entity-profile/EntityProfilePage';
+import { UserProfilePage } from '@/clm/features/entity-profile/UserProfilePage';
 import { StatusFlowHost } from '@/clm/features/case-shared/statusFlow';
 import { AcademyLayout, RouteTracker } from '@/training/TrainingBar';
 import { AcademyHome, KnowledgePage, LearnPage, PracticePage } from '@/training/pages/AcademyPages';
@@ -50,6 +51,7 @@ const router = createHashRouter([
           { path: 'cases/:caseId', element: <CaseWorkspacePage /> },
           { path: 'entities', element: <EntitiesPage /> },
           { path: 'entities/:entityId', element: <EntityProfilePage /> },
+          { path: 'entities/:entityId/users/:userId', element: <UserProfilePage /> },
           { path: 'individuals', element: <NotInTrainingPage title="Individuals" /> },
         ],
       },

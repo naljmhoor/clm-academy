@@ -187,7 +187,8 @@ export function suggestedQuestions(ctx: AssistantContext, c?: CaseRecord): strin
   }
   if (c && c.status !== 'closed') return [`Why can't I approve ${c.id}?`, 'What does Need Info do?', 'What does joint signing mean?', 'لماذا لا أستطيع اعتماد الحالة؟'];
   if (c) return ['What happens after I close a case?', 'What is in the activity log?'];
-  if (ctx.module === 'case-queue') return ['How is SLA status calculated?', 'What are the case statuses?', 'How do cases enter CLM?'];
+  if (ctx.module === 'case-queue') return ['How do I create a case manually?', 'How is SLA status calculated?', 'What are the case statuses?', 'How do cases enter CLM?'];
+  if (ctx.module === 'entities') return ['What is in the Entity Profile?', 'How do I flag an entity?', 'How do I edit a user?', 'ما هو ملف المنشأة؟'];
   return ['What is CLM?', 'What checks does an EDD case need?', 'ما هو العنوان المختصر؟'];
 }
 

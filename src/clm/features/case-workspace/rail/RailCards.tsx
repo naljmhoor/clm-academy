@@ -129,11 +129,11 @@ export function SystemRecordedCard() {
   );
 }
 
-export function ConsentCard() {
+export function ConsentCard({ title = 'Company Consent' }: { title?: string }) {
   const { c } = useWs();
   const { consents } = c.edd;
   return (
-    <RailCard id="consents" title="Company Consent" subtitle={`Accepted together · ${fmtDateTime(consents.acceptedAt)}`}>
+    <RailCard id="consents" title={title} subtitle={`Accepted together · ${fmtDateTime(consents.acceptedAt)}`}>
       <ul className="divide-y divide-line">
         {consents.items.map((i) => (
           <li key={i.type} className="py-2.5">

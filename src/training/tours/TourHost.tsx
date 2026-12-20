@@ -79,6 +79,7 @@ function useCtx(): () => TourCtx {
 export function startTour(id: string, step = 0) {
   const t = tourById(id);
   if (!t) return;
+  if (step === 0 && t.entityIds?.length) useClm.getState().resetEntities(t.entityIds);
   if (step === 0 && t.caseIds.length) useClm.getState().resetCases(t.caseIds);
   useAcademy.getState().startTour(id, step);
 }

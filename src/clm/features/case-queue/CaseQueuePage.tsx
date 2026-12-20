@@ -1,5 +1,7 @@
-import { useMemo } from 'react';
-import { Kanban, Search, Sheet, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Kanban, Plus, Search, Sheet, X } from 'lucide-react';
+import { Button } from '@/clm/components/ui/Button';
+import { CreateCaseDialog } from './CreateCaseDialog';
 import { useClm } from '@/store/caseStore';
 import { useQueueUi } from '@/store/queueUiStore';
 import { useBreadcrumbs } from '@/clm/components/layout/crumbs';
@@ -16,6 +18,7 @@ export function CaseQueuePage() {
   const entities = useClm((s) => s.entities);
   const { view, setView, search, setSearch, filters, sortDir } = useQueueUi();
   const now = useNow();
+  const [creating, setCreating] = useState(false);
   const rows = useMemo(() => selectQueue(cases, entities, search, filters, sortDir, now), [cases, entities, search, filters, sortDir, now]);
 
   return (
@@ -47,8 +50,15 @@ export function CaseQueuePage() {
             </button>
           )}
         </label>
-        <FiltersPopover />
+        <div className="flex items-center gap-2">
+          <FiltersPopover />
+          <Button variant="primary" onClick={() => setCreating(true)} data-tour="create-case">
+            <Plus className="h-4 w-4" />
+            Create case
+          </Button>
+        </div>
       </div>
+      {creating && <CreateCaseDialog onClose={() => setCreating(false)} />}
 
       {view === 'table' ? <CaseTable rows={rows} /> : <CaseKanban rows={rows} />}
     </div>

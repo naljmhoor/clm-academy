@@ -12,9 +12,10 @@ import type { TourCtx } from '../tours/types';
 export function startScenario(id: string, navigate: (to: string) => void) {
   const s = scenarioById(id);
   if (!s) return;
-  useClm.getState().resetCases([s.caseId]);
+  if (s.entityIds?.length) useClm.getState().resetEntities(s.entityIds);
+  if (s.caseId) useClm.getState().resetCases([s.caseId]);
   useAcademy.getState().startPractice(id);
-  navigate(s.tasks[0]?.id === 'open' ? '/cases' : `/cases/${s.caseId}`);
+  navigate(s.startRoute ?? (s.tasks[0]?.id === 'open' ? '/cases' : `/cases/${s.caseId}`));
 }
 
 export function PracticePanel() {
@@ -110,7 +111,7 @@ function Panel({ scenarioId }: { scenarioId: string }) {
         <div className="max-h-[60vh] overflow-y-auto px-4 py-3 text-sm">
           <div className="flex items-center gap-2 text-xs">
             <span className="rounded bg-academy-soft px-1.5 py-0.5 font-medium text-academy">{s.difficulty}</span>
-            <span className="text-ink-muted">Case {s.caseId}</span>
+            {s.caseId && <span className="text-ink-muted">Case {s.caseId}</span>}
           </div>
           <p className="mt-2 text-ink-soft">{s.context}</p>
           <p className="mt-2 font-medium" dir="auto">Objective: {text.objective}</p>
