@@ -17,6 +17,7 @@ import { ALL_SYSTEM_PERMISSIONS } from '@/mock/masterData';
 import { PermissionTree } from '../case-workspace/lifecycle/AuthorizationSections';
 import { Masked } from '../case-workspace/lifecycle/shared';
 import { EditUserDialog } from './EntityUsersTab';
+import { DelegationRecordSection, isActiveDelegation } from './DelegationRecord';
 import { entityUsers, STATUS_TONE } from './users';
 
 type Tab = 'overview' | 'delegation' | 'associated' | 'history';
@@ -113,7 +114,7 @@ export function UserProfilePage() {
                   <Row label="Entity name">{entity.nameAr}</Row>
                   <Row label="Unified number">{entity.unified}</Row>
                   <Row label="Ownership">{user.ownership !== undefined ? `${user.ownership} %` : '-'}</Row>
-                  <Row label="Delegated user">No</Row>
+                  <Row label="Delegated user">{(user.delegations ?? []).some(isActiveDelegation) ? 'Yes · External delegation' : 'No'}</Row>
                 </dl>
               </SectionCard>
             </>
@@ -121,9 +122,7 @@ export function UserProfilePage() {
 
           {tab === 'delegation' && (
             <>
-              <SectionCard id="delegation-record" title="Delegation record">
-                <EmptyState title="No delegation registered" body="Registering an external delegation is not simulated in CLM Academy yet. Delegation requests from the borrower are handled as Delegation Request cases." />
-              </SectionCard>
+              <DelegationRecordSection entity={entity} user={user} />
               <SectionCard
                 id="user-permissions"
                 title="Permissions"

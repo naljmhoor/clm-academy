@@ -147,6 +147,23 @@ export interface Stakeholder {
   sanction?: 'Not checked' | 'Clear';
   permissions?: string[];
   history?: UserHistoryEntry[];
+  /** Delegation records where this user is the delegated user (BRD Phase III UC008). */
+  delegations?: DelegationRecord[];
+}
+
+export interface DelegationRecord {
+  id: string;
+  source: 'External delegation' | 'Internal delegation';
+  delegatorIds: string[];
+  /** Names at registration time, so the record stays readable if a delegator is later removed. */
+  delegatorNames: string[];
+  startDate: string;
+  endDate?: string;
+  primary: string[];
+  system: string[];
+  document: FileRef;
+  createdAt: string;
+  createdById: string;
 }
 
 // ---- KYB -------------------------------------------------------------------

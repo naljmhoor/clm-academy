@@ -283,6 +283,6 @@ Sources: Jira DF-4962 (Manually Create DD Case), DF-4478 / DF-4961 (epics — no
 | E6 | Created case — priority / assignee | Not specified in DF-4962; not observed | High priority (as other DD cases in the queue), unassigned — assumption |
 | E7 | Success message after create | DF-4962: success message + open workspace; text not observed | Toast "Case CS-n created." and the case opens |
 | E8 | Password reset / Block confirmations | Not observed | Confirmation dialogs added in the trainer — assumption |
-| E9 | Register External Delegation (UC008) | Sandbox shows "Add delegation" on the user profile | Not simulated; explained in the empty state |
+| E9 | Register External Delegation (UC008) | Sandbox shows "Add delegation"; form taken from the reference design shared on 21 Dec 2026 | Simulated: record view, Add delegation only when no active delegation, drawer with delegators, dates, existing/new document and permissions. Primary permissions: 4 in the design (the Delegation Request case uses 7) |
 | E10 | Bank actions (approve/reject, history, certificates) | BRD UC005 | Only Increase account limit and the account list are simulated; IBAN decisions stay in IBAN Review cases |
 | E11 | Entity without a DD case | Not observed | Overview shows KYB basics and an empty state; users and ownership appear once a DD case exists |

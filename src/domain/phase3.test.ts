@@ -72,3 +72,26 @@ describe('Ask CLM knows the new features', () => {
     expect(answerQuestion('كيف أضع علامة على المنشأة flag entity', { module: 'entities' }).citations[0].articleId).toBe('entity-actions');
   });
 });
+
+describe('Register external delegation (UC008)', () => {
+  it('records the delegation, links an existing document, grants permissions and logs history', () => {
+    const dd = ddCaseFor(st().cases, '32102')!;
+    const [delegated, delegator] = entityUsers(entity('32102'), dd);
+    const doc = dd.documents[0];
+    st().registerExternalDelegation('32102', delegated.id, { delegatorIds: [delegator.id], startDate: '2026-01-01', endDate: '2099-01-01', primary: ['facility_contract'], system: ['view_wallet'], existingDocId: doc.id });
+    const after = ddCaseFor(st().cases, '32102')!;
+    const u = after.edd.stakeholders.find((s) => s.id === delegated.id)!;
+    expect(u.delegations?.[0]).toMatchObject({ source: 'External delegation', delegatorIds: [delegator.id], document: doc.file });
+    expect(u.permissions).toContain('view_wallet');
+    expect(u.history?.[0].action).toBe('Register external delegation');
+    expect(after.documents.length).toBe(dd.documents.length); // existing document linked, not duplicated
+    expect(entity('32102').events?.[0].title).toMatch(/^Delegation Granted to/);
+  });
+  it('saves a newly uploaded document as a Delegation Document', () => {
+    const dd = ddCaseFor(st().cases, '32102')!;
+    const [delegated, delegator] = entityUsers(entity('32102'), dd);
+    const file = { id: 'f-new', name: 'Delegation_Letter.pdf', sizeKb: 120, uploadedAt: new Date().toISOString(), mime: 'application/pdf' };
+    st().registerExternalDelegation('32102', delegated.id, { delegatorIds: [delegator.id], startDate: '2026-01-01', primary: [], system: ['view_users'], newFile: file });
+    expect(ddCaseFor(st().cases, '32102')!.documents[0]).toMatchObject({ type: 'Delegation Document', name: 'Delegation_Letter.pdf' });
+  });
+});

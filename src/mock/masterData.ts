@@ -159,6 +159,7 @@ export const DOCUMENT_TYPES = [
   'Bank Statement',
   'National Address Certificate',
   'Zakat Certificate',
+  'Delegation Document',
   'Other',
 ];
 

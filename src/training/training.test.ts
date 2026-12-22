@@ -46,7 +46,7 @@ describe('tours', () => {
 describe('practice scenarios', () => {
   beforeEach(() => useClm.getState().resetAll());
   it('each own a seeded case and start incomplete', () => {
-    expect(SCENARIOS).toHaveLength(22);
+    expect(SCENARIOS).toHaveLength(23);
     for (const s of SCENARIOS) {
       if (s.caseId) expect(ids.has(s.caseId)).toBe(true);
       else expect(s.entityIds?.length).toBeTruthy();

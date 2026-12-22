@@ -115,6 +115,28 @@ export const PHASE3_SCENARIOS: PracticeScenario[] = [
     relatedArticle: 'entity-actions',
   },
   {
+    id: 'register-external-delegation',
+    title: 'Register an external delegation',
+    difficulty: 'Medium',
+    caseId: 'CS-1845',
+    entityIds: ['32102'],
+    startRoute: '/entities/32102?tab=users',
+    context: 'Client ID 32102 sent a notarised delegation, signed outside Manafa: its two owners delegate all permissions to their executive until the end of next year. The letter is already among the company documents.',
+    objective: 'Register the delegation on the executive’s profile with both owners as delegators, the existing document and all permissions.',
+    tasks: [
+      { id: 'open', label: 'Open the executive’s user profile', hint: 'Users → click the user whose designation is Executive.', check: (c) => /^\/entities\/32102\/users\//.test(c.path) },
+      { id: 'drawer', label: 'Open Register external delegation', hint: 'Delegation & permissions → Delegation record → Add delegation.', check: (c) => c.dom('register-delegation-drawer') || !!c.caseOf('CS-1845')?.edd.stakeholders.some((s) => s.delegations?.length) },
+      {
+        id: 'register',
+        label: 'Register it with both owners, the existing document and all permissions',
+        hint: 'Delegator(s): both owners · Delegation date · Select existing entity document · Select all permissions → Register delegation.',
+        check: (c) => !!c.caseOf('CS-1845')?.edd.stakeholders.some((s) => s.role === 'Executive' && s.delegations?.some((d) => d.delegatorIds.length >= 2 && d.primary.length + d.system.length >= 20)),
+      },
+    ],
+    solution: ['Users → the Executive → Delegation & permissions.', 'Add delegation → Delegator(s): both owners → Delegation date today, Expiry date end of next year.', 'Select existing entity document → choose the delegation letter (or any company document in the trainer).', 'Select all permissions → Register delegation. The record shows "All permissions" and the user becomes a delegated user.'],
+    relatedArticle: 'entity-actions',
+  },
+  {
     id: 'profile-request-documents',
     title: 'Request documents from the Entity Profile',
     difficulty: 'Easy',

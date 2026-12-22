@@ -145,6 +145,12 @@ interface CaseState {
   resendInvitation: (entityId: string, invitedId: string) => void;
   archiveDocument: (entityId: string, docId: string) => void;
   increaseAccountLimit: (entityId: string) => void;
+  /** BRD Phase III UC008: register a delegation that was completed outside Manafa. */
+  registerExternalDelegation: (
+    entityId: string,
+    userId: string,
+    data: { delegatorIds: string[]; startDate: string; endDate?: string; primary: string[]; system: string[]; existingDocId?: string; newFile?: FileRef },
+  ) => void;
 }
 
 /** The entity's Due Diligence case (at most one per entity — DF-4962). */
@@ -865,7 +871,7 @@ export const useClm = create<CaseState>()(
             });
           }
           if (patch.accountStatus === 'Deactivated') event(entityId, 'User deactivated', 'Users');
-          toast(action === 'Edit user information' ? 'User information updated.' : `${action} — done.`);
+          if (action !== 'Register external delegation') toast(action === 'Edit user information' ? 'User information updated.' : `${action} — done.`);
         },
 
         addEntityUser: (entityId, data) => {
@@ -914,6 +920,53 @@ export const useClm = create<CaseState>()(
         increaseAccountLimit: (entityId) => {
           updateEntity(entityId, (e) => void (e.accountLimitIncreased = true));
           toast('Account limit increased. The entity can add more than three active accounts.');
+        },
+
+        registerExternalDelegation: (entityId, userId, data) => {
+          const st = get();
+          const dd = ddCaseFor(st.cases, entityId);
+          const entity = st.entities.find((e) => e.id === entityId);
+          if (!entity) return;
+          // Everyone linked to the entity: Wathq stakeholders on the DD case + users added from the profile.
+          const people = [...(dd?.edd.stakeholders ?? []), ...(entity.addedUsers ?? [])];
+          const name = (id: string) => {
+            const x = people.find((u) => u.id === id);
+            return x?.nameAr ?? x?.nameEn ?? '-';
+          };
+          let document: FileRef | undefined;
+          if (data.newFile) {
+            // AF #2: a new upload is saved with the company documents as a Delegation Document, then linked.
+            document = data.newFile;
+            if (dd) {
+              update(dd.id, (d) => {
+                d.documents.unshift({ id: uid('doc'), name: data.newFile!.name, type: 'Delegation Document', uploadedById: me(), uploadedAt: nowIso(), file: data.newFile! });
+                log(d, { action: 'uploaded a delegation document from the Entity Profile', detail: data.newFile!.name });
+              });
+            }
+          } else {
+            // AF #1: link an existing company document without duplicating it.
+            document = st.cases.filter((c) => c.entityId === entityId).flatMap((c) => c.documents).find((d) => d.id === data.existingDocId)?.file;
+          }
+          if (!document) return;
+          const target = people.find((u) => u.id === userId);
+          if (!target) return;
+          const record = {
+            id: uid('dlg'),
+            source: 'External delegation' as const,
+            delegatorIds: data.delegatorIds,
+            delegatorNames: data.delegatorIds.map(name),
+            startDate: data.startDate,
+            endDate: data.endDate,
+            primary: data.primary,
+            system: data.system,
+            document,
+            createdAt: nowIso(),
+            createdById: me(),
+          };
+          const permissions = [...new Set([...(target.permissions ?? []), ...data.system])];
+          get().updateEntityUser(entityId, userId, { delegations: [record, ...(target.delegations ?? [])], permissions }, 'Register external delegation');
+          event(entityId, `Delegation Granted to ${name(userId)}`, 'Users');
+          toast('External delegation registered.');
         },
 
         uploadDocument: (caseId, type, file) => {
